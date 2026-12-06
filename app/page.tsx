@@ -1,14 +1,40 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import SummaryCard from "./components/SummaryCard";
 import TransactionForm from "./components/TransactionForm";
 import TransactionList from "./components/TransactionList";
 import type { Transacao } from "./types";
 
+const STORAGE_KEY = "transacoes";
+
 export default function Home() {
-  // As transações vivem apenas na memória enquanto a página está aberta.
+  // As transações são carregadas e salvas no localStorage do navegador.
   const [transactions, setTransactions] = useState<Transacao[]>([]);
+  const [hasLoaded, setHasLoaded] = useState(false);
+
+  useEffect(() => {
+    queueMicrotask(() => {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          if (Array.isArray(parsed)) {
+            setTransactions(parsed);
+          }
+        }
+      } catch {
+        // Ignora dados corrompidos no localStorage para não quebrar a página.
+      } finally {
+        setHasLoaded(true);
+      }
+    });
+  }, []);
+
+  useEffect(() => {
+    if (!hasLoaded) return;
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(transactions));
+  }, [transactions, hasLoaded]);
 
   // Os totais são recalculados sempre que a lista muda.
   const income = transactions.filter((item) => item.tipo === "receita").reduce((total, item) => total + item.valor, 0);
