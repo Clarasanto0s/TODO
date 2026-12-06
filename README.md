@@ -1,120 +1,77 @@
-# TODO
+# 💰 Controle de Gastos
 
-Controle financeiro pessoal desenvolvido com Next.js (App Router), TypeScript, Tailwind CSS e Supabase.
+Aplicativo web para organizar as finanças pessoais: registre receitas e despesas, defina metas e orçamentos por categoria, acompanhe indicadores do mercado financeiro e controle sua carteira de investimentos, tudo em um só lugar.
 
-## Funcionalidades
+> 🚧 **Projeto iniciante e acadêmico, em construção e aperfeiçoamento.**
+> Foi criado para fins de estudo e prática de desenvolvimento web. Por isso, ele **não realiza transações financeiras reais**, não se conecta a contas bancárias e **não deve ser usado com dados sigilosos** (como senhas de bancos, números de cartão ou documentos pessoais). Novas funcionalidades e melhorias estão sendo adicionadas aos poucos.
 
-- Autenticação com e-mail e senha, recuperação de senha, proteção de rotas via `proxy.ts` e confirmação no servidor.
-- Visão geral mensal com receitas, despesas, saldo, metas e alertas de orçamento.
-- Transações salvas no PostgreSQL em centavos inteiros (`valor_centavos`), com filtro por mês, busca, edição, gráfico por categoria, exportação CSV e importação opcional do `localStorage`.
-- Orçamentos mensais por categoria com avisos aos 80% e 100% e metas de reserva com progresso e prazo.
-- Mercado financeiro com indicadores públicos do Banco Central (Selic, CDI, Dólar PTAX e IPCA), carteira de ativos e cotações via brapi consultadas no servidor.
-- Perfil com alteração de nome, upload de foto em bucket privado (`avatars`), modo escuro, PWA instalável e exclusão definitiva da conta e dados.
-- Painel administrativo (`/admin`) restrito a `role = 'admin'`, exibindo apenas contagens agregadas.
+🔗 **Acesse o app:** [project-ik5pc.vercel.app](https://project-ik5pc.vercel.app/login)
 
-## Tecnologias
+## ✨ Funcionalidades
 
-- Next.js 16 (App Router) e TypeScript
-- Tailwind CSS v4
-- Supabase (`@supabase/supabase-js` e `@supabase/ssr`)
-- `lucide-react` e `recharts`
+- **Autenticação:** cadastro e login com e-mail e senha, com aceite dos Termos de Uso.
+- **Transações:** cadastro, edição e exclusão de receitas e despesas, com busca, filtro por mês, gráfico por categoria e exportação em CSV.
+- **Metas e orçamentos:** orçamento mensal por categoria, com alertas automáticos ao atingir 80% e 100% do limite.
+- **Mercado:** indicadores econômicos do Banco Central e cotações de ativos, com acompanhamento da valorização da carteira.
+- **Perfil:** nome e foto de perfil (PNG, JPG ou WebP de até 2 MB) e exclusão definitiva da conta.
+- **Painel administrativo:** métricas agregadas de uso, acessível somente a administradores.
+- **PWA:** pode ser instalado no celular ou no computador.
 
-## Configuração do banco de dados (Supabase)
+## 🔒 Segurança e privacidade
 
-1. Crie um projeto no Supabase.
-2. Abra o **SQL Editor** e execute todo o conteúdo de `supabase/schema.sql`.
-3. Em **Authentication** > **URL Configuration**, adicione as URLs de redirecionamento permitidas:
-   - `http://localhost:3000/auth/callback`
-   - `https://SEU-DOMINIO.vercel.app/auth/callback`
+- Cada usuário acessa **apenas os próprios dados**, garantido no banco por Row Level Security (RLS).
+- Rotas protegidas: quem não está logado é redirecionado para o login.
+- Chaves secretas ficam somente no servidor e nunca são enviadas ao navegador.
+- Valores monetários são guardados em **centavos** (números inteiros), evitando erros de arredondamento.
+- Fotos de perfil ficam em armazenamento privado, com limite de tamanho e tipos de arquivo permitidos.
 
-## Variáveis de ambiente
+## 🛠️ Tecnologias
 
-Crie o arquivo `.env.local` na raiz de `controle-gastos` (nunca envie esse arquivo para o Git) e configure as mesmas variáveis nas configurações do projeto na Vercel:
+- [Next.js](https://nextjs.org) e React, com TypeScript
+- [Supabase](https://supabase.com) (autenticação, banco PostgreSQL e armazenamento de arquivos)
+- [Vercel](https://vercel.com) para hospedagem
+- API do [Banco Central do Brasil](https://dadosabertos.bcb.gov.br) e [brapi](https://brapi.dev) para dados de mercado
 
-```env
-NEXT_PUBLIC_SUPABASE_URL=sua_url_do_supabase
-NEXT_PUBLIC_SUPABASE_ANON_KEY=sua_anon_key_do_supabase
-SUPABASE_SERVICE_ROLE_KEY=sua_service_role_key_do_supabase
-BRAPI_TOKEN=seu_token_da_brapi
-# TODO - Controle Financeiro
+## 🚀 Como rodar localmente
 
-App web para registrar receitas e despesas, ver o saldo e acompanhar para onde o dinheiro vai. Projeto de estudo, feito com Next.js e desenvolvido passo a passo com apoio de agentes de IA.
+1. Clone o repositório e instale as dependências:
 
-**Site publicado:** https://project-ik5pc.vercel.app
+   ```bash
+   git clone https://github.com/Clarasanto0s/TODO.git
+   cd TODO
+   npm install
+   ```
 
-## Andamento do projeto
+2. Crie um arquivo `.env.local` na raiz do projeto com as variáveis abaixo, preenchidas com os dados do seu próprio projeto no Supabase e da brapi:
 
-**Atualizado em 06/12/2026, às 19:24 (horário de Brasília).**
+   ```
+   NEXT_PUBLIC_SUPABASE_URL=
+   NEXT_PUBLIC_SUPABASE_ANON_KEY=
+   SUPABASE_SERVICE_ROLE_KEY=
+   BRAPI_TOKEN=
+   ```
 
-**Status:** versão 1 funcionando e publicada.
+   > ⚠️ Nunca publique esse arquivo. Ele já está no `.gitignore`.
 
-### O que já funciona
-- Cadastro de receitas e despesas (descrição, valor, tipo, categoria e data)
-- Resumo com total de receitas, total de despesas e saldo
-- Lista de transações, da mais recente para a mais antiga, com opção de apagar
-- Dados salvos no navegador (`localStorage`), sem perder ao recarregar a página
-- Geração de id que funciona também em rede local (`http`), para testar no celular
-- Validação do formulário, com mensagem de erro e foco no campo com problema; aceita vírgula decimal no valor
-- Data de hoje como padrão e formatação de moeda em reais em um único lugar
-- Confirmação antes de apagar uma transação
-- Categorias diferentes para receitas e despesas
-- Layout responsivo (computador e celular)
+3. No Supabase, execute o conteúdo do arquivo `schema.sql` no SQL Editor para criar as tabelas e regras de segurança.
 
-### O que ainda não foi feito
-- Valores guardados em centavos, para evitar imprecisão com decimais
-- Filtro por mês e total por categoria
-- Editar uma transação existente
-- Meta de reserva com barra de progresso
-- Login e banco de dados (os dados hoje ficam só no navegador de cada pessoa)
-- Aba de acompanhamento de ações
+4. Inicie o servidor de desenvolvimento:
 
-## Tecnologias
-- [Next.js](https://nextjs.org) (App Router) e React
-- TypeScript
-- Tailwind CSS
-- Publicação na [Vercel](https://vercel.com)
+   ```bash
+   npm run dev
+   ```
 
-## Como rodar no computador
-```bash
-npm install
-npm run dev
-```
-Depois, abra http://localhost:3000.
+5. Abra [http://localhost:3000](http://localhost:3000).
 
-<<<<<<< HEAD
-Observações de segurança:
-- `SUPABASE_SERVICE_ROLE_KEY` e `BRAPI_TOKEN` são usadas apenas no servidor e nunca devem receber o prefixo `NEXT_PUBLIC_`.
+## ⚠️ Avisos
 
-## Criar usuário administrador
+- Este é um **projeto de aprendizado**: pode conter erros, mudanças frequentes e funcionalidades incompletas.
+- As informações de mercado exibidas podem ter atraso e **não constituem recomendação de investimento**.
+- Sugestões e feedbacks são muito bem-vindos!
 
-1. Cadastre sua conta normalmente pela tela `/login`.
-2. No SQL Editor do Supabase, promova seu usuário para administrador executando:
+## 👩‍💻 Autoria
 
-```sql
-update public.profiles
-set role = 'admin'
-where id = (
-  select id from auth.users where email = 'seu-email@exemplo.com'
-);
-```
+Projeto desenvolvido por **Ana Clara de Oliveira Santos**.
+## 👩‍💻 Autoria
 
-## Rodar localmente
-
-```bash
-npm install
-npm run dev
-```
-
-Acesse `http://localhost:3000`.
-
-## Documentos legais
-
-Preencha os campos entre colchetes (`[...]`) nos arquivos:
-- `content/termos-de-uso.md`
-- `content/sobre-a-criadora.md`
-=======
-## Como o projeto foi construído
-- Esqueleto da tela gerado no v0 e integrado por Pull Request
-- Código revisado e melhorado em fases pelo agente do Antigravity, com um commit por fase
-- Tarefas e regras do projeto nos arquivos `TODO.md` e `AGENTS.md`
->>>>>>> 2d09ae15c8c163deb0f17b2febbe6080b8298c1c
+Projeto desenvolvido por **[seu nome]**.
