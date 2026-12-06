@@ -1,33 +1,63 @@
 @import "tailwindcss";
 
 :root {
-  --background: #f5f7fb;
-  --foreground: #18253c;
-  --surface: #ffffff;
-  --muted: #68768c;
-  --line: #e4e9f0;
-  --brand: #315cc8;
-  --brand-hover: #244aa9;
-  --income: #16845d;
-  --expense: #cb4b55;
+  --background: #F4F6FA;
+  --surface: #FFFFFF;
+  --line: #E3E8F0;
+  --foreground: #0B1F3A;
+  --muted: #5B6B82;
+  --brand: #0F3D7A;
+  --brand-hover: #0A2E5C;
+  --brand-accent: #0F3D7A;
+  --income: #0E7C66;
+  --expense: #C0392B;
+  --warning: #9A6700;
+  --card-shadow: 0 2px 8px rgba(11, 31, 58, 0.05);
+}
+
+html.dark {
+  --background: #0B1220;
+  --surface: #111A2E;
+  --line: #23304A;
+  --foreground: #EDF2F7;
+  --muted: #9AA8BE;
+  --brand: #1D56A3;
+  --brand-hover: #2767BD;
+  --brand-accent: #7EB2FF;
+  --income: #2AB596;
+  --expense: #F07167;
+  --warning: #E0A82E;
+  --card-shadow: 0 2px 10px rgba(0, 0, 0, 0.28);
 }
 
 @theme inline {
   --color-background: var(--background);
-  --color-foreground: var(--foreground);
   --color-surface: var(--surface);
-  --color-muted: var(--muted);
   --color-line: var(--line);
+  --color-foreground: var(--foreground);
+  --color-muted: var(--muted);
   --color-brand: var(--brand);
   --color-brand-hover: var(--brand-hover);
+  --color-brand-accent: var(--brand-accent);
   --color-income: var(--income);
   --color-expense: var(--expense);
+  --color-warning: var(--warning);
   --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-  --shadow-card: 0 6px 24px rgba(24, 37, 60, 0.04);
+  --shadow-card: var(--card-shadow);
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
+}
+
+dialog::backdrop {
+  background: rgba(11, 31, 58, 0.5);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
 }

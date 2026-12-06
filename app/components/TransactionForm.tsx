@@ -1,160 +1,247 @@
 "use client";
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { Plus } from "lucide-react";
+import { centsToInput, getTodayDate, parseCents } from "../format";
 import { CATEGORIES_BY_TYPE, type Transacao, type TransactionType } from "../types";
+import Button from "./ui/Button";
+import Card from "./ui/Card";
+import Input from "./ui/Input";
+import Select from "./ui/Select";
 
-type TransactionFormProps = {
-  onAdd: (transaction: Transacao) => void;
+export type TransactionPayload = {
+  descricao: string;
+  valor_centavos: number;
+  tipo: TransactionType;
+  categoria: string;
+  data: string;
 };
 
-const inputClass = "h-12 w-full rounded-xl border border-line bg-surface px-4 text-sm text-foreground outline-none transition focus:border-brand focus:ring-2 focus:ring-brand/15";
+type TransactionFormProps = {
+  initialData?: Transacao | null;
+  onSave: (payload: TransactionPayload) => Promise<void>;
+  onCancel?: () => void;
+  embedded?: boolean;
+};
 
-function generateId(): string {
-  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
-    return crypto.randomUUID();
-  }
-  return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
-}
+export default function TransactionForm({
+  initialData = null,
+  onSave,
+  onCancel,
+  embedded = false,
+}: TransactionFormProps) {
+  const isEditing = Boolean(initialData);
 
-function getTextField(data: FormData, name: string): string {
-  const entry = data.get(name);
-  return typeof entry === "string" ? entry.trim() : "";
-}
+  const [description, setDescription] = useState(initialData?.descricao ?? "");
+  const [valueInput, setValueInput] = useState(
+    initialData ? centsToInput(initialData.valor_centavos) : ""
+  );
+  const [selectedType, setSelectedType] = useState<TransactionType>(
+    initialData?.tipo ?? "despesa"
+  );
+  const [selectedCategory, setSelectedCategory] = useState(
+    initialData?.categoria ?? CATEGORIES_BY_TYPE.despesa[0]
+  );
+  const [date, setDate] = useState(initialData?.data ?? "");
 
-function parseCents(raw: string): number {
-  if (!/^-?\d+([.,]\d{1,2})?$/.test(raw)) return Number.NaN;
-  return Math.round(Number(raw.replace(",", ".")) * 100);
-}
+  const [descriptionError, setDescriptionError] = useState("");
+  const [valueError, setValueError] = useState("");
+  const [dateError, setDateError] = useState("");
+  const [formError, setFormError] = useState("");
+  const [loading, setLoading] = useState(false);
 
-function getTodayDate(): string {
-  const now = new Date();
-  const year = now.getFullYear();
-  const month = String(now.getMonth() + 1).padStart(2, "0");
-  const day = String(now.getDate()).padStart(2, "0");
-  return `${year}-${month}-${day}`;
-}
-
-export default function TransactionForm({ onAdd }: TransactionFormProps) {
-  const [error, setError] = useState("");
-  const [today, setToday] = useState("");
-  const [selectedType, setSelectedType] = useState<TransactionType>("despesa");
-  const [selectedCategory, setSelectedCategory] = useState(CATEGORIES_BY_TYPE.despesa[0]);
   const descriptionRef = useRef<HTMLInputElement>(null);
   const valueRef = useRef<HTMLInputElement>(null);
   const dateRef = useRef<HTMLInputElement>(null);
 
-  const categories = CATEGORIES_BY_TYPE[selectedType];
-
   useEffect(() => {
-    queueMicrotask(() => {
-      setToday(getTodayDate());
-    });
-  }, []);
+    if (!initialData && !date) {
+      queueMicrotask(() => {
+        setDate(getTodayDate());
+      });
+    }
+  }, [initialData, date]);
+
+  const categories = CATEGORIES_BY_TYPE[selectedType];
+  const categoryOptions = categories.includes(selectedCategory)
+    ? categories
+    : [selectedCategory, ...categories];
 
   function handleTypeChange(nextType: TransactionType) {
     setSelectedType(nextType);
     setSelectedCategory(CATEGORIES_BY_TYPE[nextType][0]);
   }
 
-  // O formulário cria uma transação e envia para a página.
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const form = event.currentTarget;
-    const data = new FormData(form);
-    const description = getTextField(data, "descricao");
-    const cents = parseCents(getTextField(data, "valor"));
-    const type = getTextField(data, "tipo");
-    const category = getTextField(data, "categoria");
-    const date = getTextField(data, "data");
+  function clearErrors() {
+    setDescriptionError("");
+    setValueError("");
+    setDateError("");
+    setFormError("");
+  }
 
-    if (!description) {
-      setError("Digite uma descrição para a transação.");
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    clearErrors();
+
+    const cleanDescription = description.trim();
+    const cents = parseCents(valueInput);
+    const cleanDate = date.trim();
+
+    if (!cleanDescription) {
+      setDescriptionError("Informe uma descrição.");
       descriptionRef.current?.focus();
       return;
     }
 
     if (!Number.isSafeInteger(cents) || cents <= 0) {
-      setError("Informe um valor válido maior que zero (até 2 casas decimais).");
+      setValueError("Informe um valor maior que zero com até 2 casas decimais.");
       valueRef.current?.focus();
       return;
     }
 
-    if (!date) {
-      setError("Selecione a data da transação.");
+    if (!cleanDate) {
+      setDateError("Selecione uma data.");
       dateRef.current?.focus();
       return;
     }
 
-    if ((type !== "receita" && type !== "despesa") || !CATEGORIES_BY_TYPE[type].includes(category)) {
-      setError("Selecione um tipo e uma categoria válidos.");
+    if (!categoryOptions.includes(selectedCategory)) {
+      setFormError("Selecione uma categoria válida.");
       return;
     }
 
-    setError("");
-    onAdd({
-      id: generateId(),
-      descricao: description,
-      valor: cents,
-      tipo: type,
-      categoria: category,
-      data: date,
-    });
-    form.reset();
-    setSelectedType("despesa");
-    setSelectedCategory(CATEGORIES_BY_TYPE.despesa[0]);
+    setLoading(true);
+    try {
+      await onSave({
+        descricao: cleanDescription,
+        valor_centavos: cents,
+        tipo: selectedType,
+        categoria: selectedCategory,
+        data: cleanDate,
+      });
+
+      if (!isEditing) {
+        setDescription("");
+        setValueInput("");
+        setSelectedType("despesa");
+        setSelectedCategory(CATEGORIES_BY_TYPE.despesa[0]);
+        setDate(getTodayDate());
+      }
+    } catch {
+      setFormError("Não foi possível salvar a transação. Tente novamente.");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  const formContent = (
+    <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-4">
+      <Input
+        ref={descriptionRef}
+        label="Descrição"
+        name="descricao"
+        type="text"
+        placeholder="Ex: Supermercado"
+        maxLength={120}
+        value={description}
+        onChange={(e) => {
+          setDescription(e.target.value);
+          if (descriptionError) setDescriptionError("");
+        }}
+        error={descriptionError}
+      />
+
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Input
+          ref={valueRef}
+          label="Valor"
+          name="valor"
+          type="text"
+          inputMode="decimal"
+          placeholder="0,00"
+          value={valueInput}
+          onChange={(e) => {
+            setValueInput(e.target.value);
+            if (valueError) setValueError("");
+          }}
+          error={valueError}
+        />
+
+        <Select
+          label="Tipo"
+          name="tipo"
+          value={selectedType}
+          onChange={(e) =>
+            handleTypeChange(e.target.value === "receita" ? "receita" : "despesa")
+          }
+        >
+          <option value="despesa">Despesa</option>
+          <option value="receita">Receita</option>
+        </Select>
+
+        <Select
+          label="Categoria"
+          name="categoria"
+          value={selectedCategory}
+          onChange={(e) => setSelectedCategory(e.target.value)}
+        >
+          {categoryOptions.map((category) => (
+            <option key={category} value={category}>
+              {category}
+            </option>
+          ))}
+        </Select>
+
+        <Input
+          ref={dateRef}
+          label="Data"
+          name="data"
+          type="date"
+          value={date}
+          onChange={(e) => {
+            setDate(e.target.value);
+            if (dateError) setDateError("");
+          }}
+          error={dateError}
+        />
+      </div>
+
+      {formError && (
+        <p
+          role="alert"
+          className="rounded-xl border border-expense/30 bg-expense/10 px-3.5 py-2.5 text-xs font-medium text-expense"
+        >
+          {formError}
+        </p>
+      )}
+
+      <div className="flex items-center justify-end gap-2 pt-1">
+        {onCancel && (
+          <Button variant="secondary" onClick={onCancel}>
+            Cancelar
+          </Button>
+        )}
+        <Button type="submit" loading={loading} className={onCancel ? "" : "w-full"}>
+          {!isEditing && <Plus aria-hidden="true" className="h-4 w-4" />}
+          {isEditing ? "Salvar" : "Adicionar"}
+        </Button>
+      </div>
+    </form>
+  );
+
+  if (embedded) {
+    return formContent;
   }
 
   return (
-    <section aria-labelledby="form-title" className="rounded-2xl border border-line bg-surface p-5 shadow-card sm:p-7">
-      <div className="flex items-start gap-4">
-        <span aria-hidden="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand/10 text-xl text-brand">+</span>
-        <div>
-          <h2 id="form-title" className="text-lg font-semibold tracking-tight">Nova transação</h2>
-          <p className="mt-1 text-sm leading-relaxed text-muted">Adicione uma receita ou despesa ao seu controle.</p>
-        </div>
+    <Card>
+      <div className="mb-5">
+        <h2 className="text-base font-semibold text-foreground">Nova transação</h2>
+        <p className="mt-1 text-sm text-muted">
+          Registre uma receita ou despesa na sua conta.
+        </p>
       </div>
-      <form onSubmit={handleSubmit} onChange={() => error && setError("")} noValidate className="mt-7 flex flex-col gap-5">
-        <label className="flex flex-col gap-2 text-sm font-medium">Descrição
-          <input ref={descriptionRef} className={inputClass} name="descricao" type="text" placeholder="Ex: Compra do mercado" maxLength={120} required />
-        </label>
-        <div className="grid gap-5 sm:grid-cols-2">
-          <label className="flex flex-col gap-2 text-sm font-medium">Valor
-            <input ref={valueRef} className={inputClass} name="valor" type="text" inputMode="decimal" placeholder="0,00" required />
-          </label>
-          <label className="flex flex-col gap-2 text-sm font-medium">Tipo
-            <select
-              className={inputClass}
-              name="tipo"
-              value={selectedType}
-              onChange={(event) => handleTypeChange(event.target.value === "receita" ? "receita" : "despesa")}
-            >
-              <option value="despesa">Despesa</option>
-              <option value="receita">Receita</option>
-            </select>
-          </label>
-          <label className="flex flex-col gap-2 text-sm font-medium">Categoria
-            <select
-              className={inputClass}
-              name="categoria"
-              value={selectedCategory}
-              onChange={(event) => setSelectedCategory(event.target.value)}
-            >
-              {categories.map((category) => <option key={category} value={category}>{category}</option>)}
-            </select>
-          </label>
-          <label className="flex flex-col gap-2 text-sm font-medium">Data
-            <input ref={dateRef} className={inputClass} name="data" type="date" defaultValue={today} required />
-          </label>
-        </div>
-        {error && (
-          <p role="alert" className="rounded-xl border border-expense/30 bg-expense/10 px-4 py-3 text-sm font-medium text-expense">
-            {error}
-          </p>
-        )}
-        <button className="mt-1 flex h-12 items-center justify-center gap-2 rounded-xl bg-brand px-5 text-sm font-semibold text-surface transition hover:bg-brand-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand" type="submit">
-          <span aria-hidden="true" className="text-lg leading-none">+</span> Adicionar
-        </button>
-      </form>
-    </section>
+      {formContent}
+    </Card>
   );
 }
