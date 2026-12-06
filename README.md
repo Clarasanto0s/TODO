@@ -1,6 +1,5 @@
 # TODO
 
-<<<<<<< HEAD
 Controle financeiro pessoal desenvolvido com Next.js (App Router), TypeScript, Tailwind CSS e Supabase.
 
 ## Funcionalidades
@@ -37,7 +36,6 @@ NEXT_PUBLIC_SUPABASE_URL=sua_url_do_supabase
 NEXT_PUBLIC_SUPABASE_ANON_KEY=sua_anon_key_do_supabase
 SUPABASE_SERVICE_ROLE_KEY=sua_service_role_key_do_supabase
 BRAPI_TOKEN=seu_token_da_brapi
-=======
 # TODO - Controle Financeiro
 
 App web para registrar receitas e despesas, ver o saldo e acompanhar para onde o dinheiro vai. Projeto de estudo, feito com Next.js e desenvolvido passo a passo com apoio de agentes de IA.
@@ -80,7 +78,6 @@ App web para registrar receitas e despesas, ver o saldo e acompanhar para onde o
 ```bash
 npm install
 npm run dev
->>>>>>> 2d09ae15c8c163deb0f17b2febbe6080b8298c1c
 ```
 Depois, abra http://localhost:3000.
 
