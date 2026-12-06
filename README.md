@@ -72,6 +72,4 @@ Aplicativo web para organizar as finanças pessoais: registre receitas e despesa
 ## 👩‍💻 Autoria
 
 Projeto desenvolvido por **Ana Clara de Oliveira Santos**.
-## 👩‍💻 Autoria
 
-Projeto desenvolvido por **[seu nome]**.
