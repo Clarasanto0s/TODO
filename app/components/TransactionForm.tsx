@@ -1,6 +1,6 @@
 "use client";
 
-import type { FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import type { Transacao } from "../types";
 
 type TransactionFormProps = {
@@ -16,24 +16,64 @@ function generateId(): string {
   return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
 }
 
+function getTextField(data: FormData, name: string): string {
+  const entry = data.get(name);
+  return typeof entry === "string" ? entry.trim() : "";
+}
+
+function parseValue(raw: string): number {
+  if (!/^-?\d+([.,]\d+)?$/.test(raw)) return Number.NaN;
+  return Number(raw.replace(",", "."));
+}
+
 export default function TransactionForm({ onAdd }: TransactionFormProps) {
+  const [error, setError] = useState("");
+  const descriptionRef = useRef<HTMLInputElement>(null);
+  const valueRef = useRef<HTMLInputElement>(null);
+  const dateRef = useRef<HTMLInputElement>(null);
+
   // O formulário cria uma transação e envia para a página.
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = event.currentTarget;
     const data = new FormData(form);
-    const description = String(data.get("descricao")).trim();
-    const value = Number(data.get("valor"));
+    const description = getTextField(data, "descricao");
+    const value = parseValue(getTextField(data, "valor"));
+    const type = getTextField(data, "tipo");
+    const category = getTextField(data, "categoria");
+    const date = getTextField(data, "data");
 
-    if (!description || !Number.isFinite(value) || value <= 0) return;
+    if (!description) {
+      setError("Digite uma descrição para a transação.");
+      descriptionRef.current?.focus();
+      return;
+    }
 
+    if (!Number.isFinite(value) || value <= 0) {
+      setError("Informe um valor válido maior que zero.");
+      valueRef.current?.focus();
+      return;
+    }
+
+    if (!date) {
+      setError("Selecione a data da transação.");
+      dateRef.current?.focus();
+      return;
+    }
+
+    if ((type !== "receita" && type !== "despesa") || !category) {
+      setError("Selecione um tipo e uma categoria válidos.");
+      return;
+    }
+
+    setError("");
     onAdd({
       id: generateId(),
       descricao: description,
       valor: value,
-      tipo: data.get("tipo") === "receita" ? "receita" : "despesa",
-      categoria: String(data.get("categoria")),
-      data: String(data.get("data")),
+      tipo: type,
+      categoria: category,
+      data: date,
     });
     form.reset();
   }
@@ -47,13 +87,13 @@ export default function TransactionForm({ onAdd }: TransactionFormProps) {
           <p className="mt-1 text-sm leading-relaxed text-muted">Adicione uma receita ou despesa ao seu controle.</p>
         </div>
       </div>
-      <form onSubmit={handleSubmit} className="mt-7 flex flex-col gap-5">
+      <form onSubmit={handleSubmit} onChange={() => error && setError("")} noValidate className="mt-7 flex flex-col gap-5">
         <label className="flex flex-col gap-2 text-sm font-medium">Descrição
-          <input className={inputClass} name="descricao" type="text" placeholder="Ex: Compra do mercado" maxLength={120} required />
+          <input ref={descriptionRef} className={inputClass} name="descricao" type="text" placeholder="Ex: Compra do mercado" maxLength={120} required />
         </label>
         <div className="grid gap-5 sm:grid-cols-2">
           <label className="flex flex-col gap-2 text-sm font-medium">Valor
-            <input className={inputClass} name="valor" type="number" placeholder="0,00" min="0.01" step="0.01" required />
+            <input ref={valueRef} className={inputClass} name="valor" type="text" inputMode="decimal" placeholder="0,00" required />
           </label>
           <label className="flex flex-col gap-2 text-sm font-medium">Tipo
             <select className={inputClass} name="tipo" defaultValue="despesa">
@@ -67,9 +107,14 @@ export default function TransactionForm({ onAdd }: TransactionFormProps) {
             </select>
           </label>
           <label className="flex flex-col gap-2 text-sm font-medium">Data
-            <input className={inputClass} name="data" type="date" required />
+            <input ref={dateRef} className={inputClass} name="data" type="date" required />
           </label>
         </div>
+        {error && (
+          <p role="alert" className="rounded-xl border border-expense/30 bg-expense/10 px-4 py-3 text-sm font-medium text-expense">
+            {error}
+          </p>
+        )}
         <button className="mt-1 flex h-12 items-center justify-center gap-2 rounded-xl bg-brand px-5 text-sm font-semibold text-surface transition hover:bg-brand-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand" type="submit">
           <span aria-hidden="true" className="text-lg leading-none">+</span> Adicionar
         </button>
