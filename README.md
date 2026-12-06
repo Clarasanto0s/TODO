@@ -1,4 +1,4 @@
-# 💰 Controle de Gastos
+# 💰 TODO
 
 Aplicativo web para organizar as finanças pessoais: registre receitas e despesas, defina metas e orçamentos por categoria, acompanhe indicadores do mercado financeiro e controle sua carteira de investimentos, tudo em um só lugar.
 
