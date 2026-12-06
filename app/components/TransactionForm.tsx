@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import type { Transacao } from "../types";
+import { CATEGORIES_BY_TYPE, type Transacao, type TransactionType } from "../types";
 
 type TransactionFormProps = {
   onAdd: (transaction: Transacao) => void;
@@ -21,9 +21,9 @@ function getTextField(data: FormData, name: string): string {
   return typeof entry === "string" ? entry.trim() : "";
 }
 
-function parseValue(raw: string): number {
-  if (!/^-?\d+([.,]\d+)?$/.test(raw)) return Number.NaN;
-  return Number(raw.replace(",", "."));
+function parseCents(raw: string): number {
+  if (!/^-?\d+([.,]\d{1,2})?$/.test(raw)) return Number.NaN;
+  return Math.round(Number(raw.replace(",", ".")) * 100);
 }
 
 function getTodayDate(): string {
@@ -37,9 +37,13 @@ function getTodayDate(): string {
 export default function TransactionForm({ onAdd }: TransactionFormProps) {
   const [error, setError] = useState("");
   const [today, setToday] = useState("");
+  const [selectedType, setSelectedType] = useState<TransactionType>("despesa");
+  const [selectedCategory, setSelectedCategory] = useState(CATEGORIES_BY_TYPE.despesa[0]);
   const descriptionRef = useRef<HTMLInputElement>(null);
   const valueRef = useRef<HTMLInputElement>(null);
   const dateRef = useRef<HTMLInputElement>(null);
+
+  const categories = CATEGORIES_BY_TYPE[selectedType];
 
   useEffect(() => {
     queueMicrotask(() => {
@@ -47,13 +51,18 @@ export default function TransactionForm({ onAdd }: TransactionFormProps) {
     });
   }, []);
 
+  function handleTypeChange(nextType: TransactionType) {
+    setSelectedType(nextType);
+    setSelectedCategory(CATEGORIES_BY_TYPE[nextType][0]);
+  }
+
   // O formulário cria uma transação e envia para a página.
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = event.currentTarget;
     const data = new FormData(form);
     const description = getTextField(data, "descricao");
-    const value = parseValue(getTextField(data, "valor"));
+    const cents = parseCents(getTextField(data, "valor"));
     const type = getTextField(data, "tipo");
     const category = getTextField(data, "categoria");
     const date = getTextField(data, "data");
@@ -64,8 +73,8 @@ export default function TransactionForm({ onAdd }: TransactionFormProps) {
       return;
     }
 
-    if (!Number.isFinite(value) || value <= 0) {
-      setError("Informe um valor válido maior que zero.");
+    if (!Number.isSafeInteger(cents) || cents <= 0) {
+      setError("Informe um valor válido maior que zero (até 2 casas decimais).");
       valueRef.current?.focus();
       return;
     }
@@ -76,7 +85,7 @@ export default function TransactionForm({ onAdd }: TransactionFormProps) {
       return;
     }
 
-    if ((type !== "receita" && type !== "despesa") || !category) {
+    if ((type !== "receita" && type !== "despesa") || !CATEGORIES_BY_TYPE[type].includes(category)) {
       setError("Selecione um tipo e uma categoria válidos.");
       return;
     }
@@ -85,12 +94,14 @@ export default function TransactionForm({ onAdd }: TransactionFormProps) {
     onAdd({
       id: generateId(),
       descricao: description,
-      valor: value,
+      valor: cents,
       tipo: type,
       categoria: category,
       data: date,
     });
     form.reset();
+    setSelectedType("despesa");
+    setSelectedCategory(CATEGORIES_BY_TYPE.despesa[0]);
   }
 
   return (
@@ -111,14 +122,24 @@ export default function TransactionForm({ onAdd }: TransactionFormProps) {
             <input ref={valueRef} className={inputClass} name="valor" type="text" inputMode="decimal" placeholder="0,00" required />
           </label>
           <label className="flex flex-col gap-2 text-sm font-medium">Tipo
-            <select className={inputClass} name="tipo" defaultValue="despesa">
+            <select
+              className={inputClass}
+              name="tipo"
+              value={selectedType}
+              onChange={(event) => handleTypeChange(event.target.value === "receita" ? "receita" : "despesa")}
+            >
               <option value="despesa">Despesa</option>
               <option value="receita">Receita</option>
             </select>
           </label>
           <label className="flex flex-col gap-2 text-sm font-medium">Categoria
-            <select className={inputClass} name="categoria" defaultValue="Alimentação">
-              {["Alimentação", "Transporte", "Moradia", "Lazer", "Estudos", "Outros"].map((category) => <option key={category} value={category}>{category}</option>)}
+            <select
+              className={inputClass}
+              name="categoria"
+              value={selectedCategory}
+              onChange={(event) => setSelectedCategory(event.target.value)}
+            >
+              {categories.map((category) => <option key={category} value={category}>{category}</option>)}
             </select>
           </label>
           <label className="flex flex-col gap-2 text-sm font-medium">Data
