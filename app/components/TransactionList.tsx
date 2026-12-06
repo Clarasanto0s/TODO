@@ -1,3 +1,4 @@
+import { formatarMoeda } from "../format";
 import type { Transacao } from "../types";
 
 type TransactionListProps = {
@@ -36,7 +37,7 @@ export default function TransactionList({ transactions, onDelete }: TransactionL
               </div>
               <div className="flex shrink-0 items-center gap-3">
                 <span className={`text-sm font-semibold ${transaction.tipo === "receita" ? "text-income" : "text-expense"}`}>
-                  {transaction.tipo === "receita" ? "+ " : "− "}{transaction.valor.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
+                  {transaction.tipo === "receita" ? "+ " : "− "}{formatarMoeda(transaction.valor)}
                 </span>
                 <button type="button" onClick={() => onDelete(transaction.id)} aria-label={`Apagar ${transaction.descricao}`} className="rounded-lg px-2 py-1 text-sm text-muted transition hover:bg-background hover:text-expense focus-visible:outline-2 focus-visible:outline-brand">Apagar</button>
               </div>

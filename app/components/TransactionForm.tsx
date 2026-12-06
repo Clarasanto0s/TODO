@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import type { Transacao } from "../types";
 
 type TransactionFormProps = {
@@ -26,11 +26,26 @@ function parseValue(raw: string): number {
   return Number(raw.replace(",", "."));
 }
 
+function getTodayDate(): string {
+  const now = new Date();
+  const year = now.getFullYear();
+  const month = String(now.getMonth() + 1).padStart(2, "0");
+  const day = String(now.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+
 export default function TransactionForm({ onAdd }: TransactionFormProps) {
   const [error, setError] = useState("");
+  const [today, setToday] = useState("");
   const descriptionRef = useRef<HTMLInputElement>(null);
   const valueRef = useRef<HTMLInputElement>(null);
   const dateRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    queueMicrotask(() => {
+      setToday(getTodayDate());
+    });
+  }, []);
 
   // O formulário cria uma transação e envia para a página.
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -107,7 +122,7 @@ export default function TransactionForm({ onAdd }: TransactionFormProps) {
             </select>
           </label>
           <label className="flex flex-col gap-2 text-sm font-medium">Data
-            <input ref={dateRef} className={inputClass} name="data" type="date" required />
+            <input ref={dateRef} className={inputClass} name="data" type="date" defaultValue={today} required />
           </label>
         </div>
         {error && (

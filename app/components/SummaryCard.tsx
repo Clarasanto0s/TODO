@@ -1,3 +1,5 @@
+import { formatarMoeda } from "../format";
+
 type SummaryCardProps = {
   title: string;
   value: number;
@@ -15,7 +17,7 @@ export default function SummaryCard({ title, value, tone }: SummaryCardProps) {
         <span aria-hidden="true" className={`flex h-9 w-9 items-center justify-center rounded-xl bg-background text-lg font-semibold ${color}`}>{symbol}</span>
       </div>
       <p className={`text-2xl font-semibold tracking-tight sm:text-3xl ${color}`}>
-        {value.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
+        {formatarMoeda(value)}
       </p>
     </article>
   );
