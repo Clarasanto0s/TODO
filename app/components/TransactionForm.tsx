@@ -9,6 +9,13 @@ type TransactionFormProps = {
 
 const inputClass = "h-12 w-full rounded-xl border border-line bg-surface px-4 text-sm text-foreground outline-none transition focus:border-brand focus:ring-2 focus:ring-brand/15";
 
+function generateId(): string {
+  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+    return crypto.randomUUID();
+  }
+  return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+}
+
 export default function TransactionForm({ onAdd }: TransactionFormProps) {
   // O formulário cria uma transação e envia para a página.
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -21,7 +28,7 @@ export default function TransactionForm({ onAdd }: TransactionFormProps) {
     if (!description || !Number.isFinite(value) || value <= 0) return;
 
     onAdd({
-      id: crypto.randomUUID(),
+      id: generateId(),
       descricao: description,
       valor: value,
       tipo: data.get("tipo") === "receita" ? "receita" : "despesa",
