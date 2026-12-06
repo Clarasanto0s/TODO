@@ -1,3 +1,6 @@
+"use client";
+
+import { useState } from "react";
 import { formatarMoeda } from "../format";
 import type { Transacao } from "../types";
 
@@ -7,6 +10,7 @@ type TransactionListProps = {
 };
 
 export default function TransactionList({ transactions, onDelete }: TransactionListProps) {
+  const [confirmingId, setConfirmingId] = useState<string | null>(null);
   return (
     <section aria-labelledby="transactions-title" className="flex min-h-96 flex-col rounded-2xl border border-line bg-surface p-5 shadow-card sm:p-7">
       <div className="flex items-start justify-between gap-3">
@@ -26,23 +30,59 @@ export default function TransactionList({ transactions, onDelete }: TransactionL
         </div>
       ) : (
         <ul className="mt-5 divide-y divide-line">
-          {transactions.map((transaction) => (
-            <li key={transaction.id} className="flex items-center justify-between gap-3 py-4">
-              <div className="flex min-w-0 items-center gap-3">
-                <span aria-hidden="true" className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-background text-lg ${transaction.tipo === "receita" ? "text-income" : "text-expense"}`}>{transaction.tipo === "receita" ? "↗" : "↘"}</span>
-                <div className="min-w-0">
-                  <p className="truncate text-sm font-semibold">{transaction.descricao}</p>
-                  <p className="mt-1 text-xs text-muted">{transaction.categoria} · {transaction.data.split("-").reverse().join("/")}</p>
+          {transactions.map((transaction, index) => {
+            const formattedDate = transaction.data.split("-").reverse().join("/");
+            const formattedValue = formatarMoeda(transaction.valor);
+            const itemLabel = `${transaction.descricao} (${formattedValue} em ${formattedDate}, registro ${index + 1})`;
+
+            return (
+              <li key={transaction.id} className="flex items-center justify-between gap-3 py-4">
+                <div className="flex min-w-0 items-center gap-3">
+                  <span aria-hidden="true" className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-background text-lg ${transaction.tipo === "receita" ? "text-income" : "text-expense"}`}>{transaction.tipo === "receita" ? "↗" : "↘"}</span>
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-semibold">{transaction.descricao}</p>
+                    <p className="mt-1 text-xs text-muted">{transaction.categoria} · {formattedDate}</p>
+                  </div>
                 </div>
-              </div>
-              <div className="flex shrink-0 items-center gap-3">
-                <span className={`text-sm font-semibold ${transaction.tipo === "receita" ? "text-income" : "text-expense"}`}>
-                  {transaction.tipo === "receita" ? "+ " : "− "}{formatarMoeda(transaction.valor)}
-                </span>
-                <button type="button" onClick={() => onDelete(transaction.id)} aria-label={`Apagar ${transaction.descricao}`} className="rounded-lg px-2 py-1 text-sm text-muted transition hover:bg-background hover:text-expense focus-visible:outline-2 focus-visible:outline-brand">Apagar</button>
-              </div>
-            </li>
-          ))}
+                <div className="flex shrink-0 items-center gap-3">
+                  <span className={`text-sm font-semibold ${transaction.tipo === "receita" ? "text-income" : "text-expense"}`}>
+                    {transaction.tipo === "receita" ? "+ " : "− "}{formattedValue}
+                  </span>
+                  {confirmingId === transaction.id ? (
+                    <div className="flex items-center gap-1">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          onDelete(transaction.id);
+                          setConfirmingId(null);
+                        }}
+                        aria-label={`Confirmar exclusão de ${itemLabel}`}
+                        className="rounded-lg bg-expense px-2.5 py-1 text-xs font-semibold text-surface transition hover:opacity-90 focus-visible:outline-2 focus-visible:outline-expense"
+                      >
+                        Confirmar
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setConfirmingId(null)}
+                        className="rounded-lg px-2 py-1 text-xs font-medium text-muted transition hover:bg-background focus-visible:outline-2 focus-visible:outline-brand"
+                      >
+                        Cancelar
+                      </button>
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setConfirmingId(transaction.id)}
+                      aria-label={`Apagar ${itemLabel}`}
+                      className="rounded-lg px-2 py-1 text-sm text-muted transition hover:bg-background hover:text-expense focus-visible:outline-2 focus-visible:outline-brand"
+                    >
+                      Apagar
+                    </button>
+                  )}
+                </div>
+              </li>
+            );
+          })}
         </ul>
       )}
     </section>
